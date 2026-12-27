@@ -3,6 +3,7 @@ build
 serveurJava/serveur.local.properties
 serveurJava/serveur.secure.properties
 serveurJava/target/
+client_mail/target/
 /secrets/*
 !/secrets/.gitkeep
 1_CommunicationsRéseauxEnC_V2.3.1.pdf

@@ -21,6 +21,7 @@ SERVEUR_JAVA_SOURCES := $(shell find serveurJava/src -type f) serveurJava/pom.xm
 JAVA_SOURCES := $(shell find client_Encodage_java/src/main/java -name '*.java')
 CLIENT_ACHAT_SOURCES := $(shell find client_achat/src/main/java -name '*.java')
 CLIENT_ACHAT_SECURISE_SOURCES := $(shell find client_achat_securise/src/main/java -name '*.java')
+CLIENT_MAIL_SOURCES := $(shell find client_mail/src -type f) client_mail/pom.xml
 
 QT_CFLAGS := $(shell pkg-config --cflags $(QT_PKG) 2>/dev/null)
 QT_LIBS := $(shell pkg-config --libs $(QT_PKG) 2>/dev/null)
@@ -55,9 +56,9 @@ SERVER_SOURCES := \
 
 
 
-.PHONY: all encodage-c java-libs client-java client-achat client-achat-securise server server-java run-client-java run-client-achat run-client-achat-securise run-server-java run-server-java-secure run-server check-java clean
+.PHONY: all encodage-c java-libs client-java client-achat client-achat-securise client-mail server server-java run-client-java run-client-achat run-client-achat-securise run-client-mail run-server-java run-server-java-secure run-server check-java clean
 
-all: encodage-c client-java client-achat client-achat-securise server server-java
+all: encodage-c client-java client-achat client-achat-securise client-mail server server-java
 
 encodage-c: build/encodage-c/encodage-c
 
@@ -68,6 +69,8 @@ client-java: build/client-java/.stamp
 client-achat: build/client-achat/.stamp
 
 client-achat-securise: build/client-achat-securise/.stamp
+
+client-mail: client_mail/target/client-mail-1.0-SNAPSHOT.jar
 
 server: build/server/server
 
@@ -123,6 +126,9 @@ build/client-achat-securise/.stamp: $(CLIENT_ACHAT_SECURISE_SOURCES) $(JAVA_PROT
 
 server-java: serveurJava/target/serveurachat-1.0-SNAPSHOT.jar
 
+client_mail/target/client-mail-1.0-SNAPSHOT.jar: $(CLIENT_MAIL_SOURCES)
+	$(MVN) -B -ntp -f client_mail/pom.xml package
+
 serveurJava/target/serveurachat-1.0-SNAPSHOT.jar: $(SERVEUR_JAVA_SOURCES)
 	$(MVN) -B -ntp -f serveurJava/pom.xml package
 
@@ -135,6 +141,9 @@ run-client-achat: client-achat
 run-client-achat-securise: client-achat-securise
 	$(JAVA) -cp 'build/client-achat-securise:$(JAVA_PROTOCOLS)' com.hepl.axal.client.achat.securise.ClientAchatSecurise $(HOST) $(PORT_PAYMENT_SECURE)
 
+run-client-mail: client-mail
+	$(JAVA) -jar client_mail/target/client-mail-1.0-SNAPSHOT.jar
+
 run-server-java: server-java
 	$(JAVA) -jar serveurJava/target/serveurachat-1.0-SNAPSHOT.jar $(JAVA_CONFIG)
 
@@ -144,7 +153,7 @@ run-server-java-secure: server-java
 run-server: server
 	cd serveur_encodage_c && ../build/server/server
 
-check-java: java-libs client-java client-achat client-achat-securise server-java
+check-java: java-libs client-java client-achat client-achat-securise client-mail server-java
 
 
 build/server/server: $(SERVER_SOURCES) libs/OBEP/OBEP.h libs/TCP/TCP.h
@@ -155,4 +164,4 @@ build/server/server: $(SERVER_SOURCES) libs/OBEP/OBEP.h libs/TCP/TCP.h
 
 
 clean:
-	rm -rf build/encodage-c build/java-libs build/client-java build/client-achat build/client-achat-securise build/server build/server-java serveurJava/target
+	rm -rf build/encodage-c build/java-libs build/client-java build/client-achat build/client-achat-securise build/server build/server-java serveurJava/target client_mail/target

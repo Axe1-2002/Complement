@@ -158,7 +158,33 @@ Lancement :
   make run-server
 
 
-7. Tout compiler
+7. Client Mail Java (mail user agent)
+--------------------------------------
+
+Compilation :
+
+  make client-mail
+
+Lancement :
+
+  make run-client-mail
+
+Le client mail (Swing, package com.hepl.axal.client.mail) permet d'envoyer et de
+recevoir des mails texte simples ou composites avec pièces jointes via SMTP et
+IMAP/POP3 (SSL/TLS ou STARTTLS), avec un thread de polling pour détecter les
+nouveaux messages et l'affichage des en-têtes Received (traçage des MTAs).
+
+La dépendance Jakarta Mail est gérée par Maven (client_mail/pom.xml) ; les jars
+sont copiés dans client_mail/target/dependency au moment du package.
+
+Paramétrage dans le GUI :
+- Serveur entrant : hôte, port (993/995 IMAP/POP3 SSL, 143/110 sans SSL), protocole
+- Serveur SMTP : hôte, port (587 STARTTLS, 465 SSL, 25 sans chiffrement)
+- Identifiants : email / mot de passe du compte
+- Intervalle de polling en secondes (10 s minimum, 300 s par défaut ; mettre 10
+  secondes lors de l'évaluation du laboratoire)
+
+8. Tout compiler
 ---------------
 
   make all
