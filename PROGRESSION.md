@@ -7,6 +7,13 @@ Légende : `[x]` fait (code écrit et compilé) · `[~]` partiel · `[ ]` à fai
 
 > Note générale : les envois/réceptions mails réels ne sont pas encore testés à l'exécution —
 > ils nécessitent la migration SQL et la configuration SMTP (voir « Actions immédiates »).
+>
+> Choix architectural du projet : **BSPPS est écarté**. La sécurité des échanges repose sur le
+> protocole **BSPP inchangé** encapsulé dans une couche TLS qui implémente elle-même le
+> chiffrement (SSLSocket/SSLServerSocket en Java ; librairie TCP adaptée en C), et non sur un
+> protocole de sécurité dédié. Le client Achat est **unique** : une **case à cocher** permet de
+> choisir entre socket TCP (défaut) et SSLSocket. Le code BSPPS existant devra être
+> remplacé/retiré.
 
 ## Partie 1A — Messagerie électronique (SMTP/POP3/IMAP, Java)
 
@@ -17,7 +24,8 @@ Légende : `[x]` fait (code écrit et compilé) · `[~]` partiel · `[ ]` à fai
 - [x] Envoi et réception d'un mail composite avec pièces jointes (ajout, sauvegarde, ouverture)
 - [x] Ticket de caisse (.txt) envoyé après chaque achat, intégré au code de l'application :
   - `api_rest` : `CartService.purchase()` (application Vue)
-  - `serveurJava` : `AchatService.payer()` — couvre aussi le flux BSPP et BSPPS sécurisé
+  - `serveurJava` : `AchatService.payer()` — point d'entrée unique du flux d'achat BSPP
+    (le futur flux secure BSPP-over-TLS passera par le même service)
 - [x] Message de bienvenue / confirmation d'inscription (les deux flux d'inscription)
 - [ ] Mails de scénarios : promotions temporaires sur des ouvrages, code de réduction
   d'anniversaire, carton d'invitation pour les sorties d'ouvrages à succès (image)
@@ -30,10 +38,15 @@ Légende : `[x]` fait (code écrit et compilé) · `[~]` partiel · `[ ]` à fai
 
 ### 2. SSL/TLS
 
-- [x] Client paiement avec tunnel sécurisé (BSPPS / SSLSocket) — `client_achat_securise` +
-  `ServeurAchatSecurise` (existant dans le projet)
-- [~] Choix du mode secure / non secure côté client et port supplémentaire à l'écoute côté
-  serveur — à valider (Plans B1/B2 du sujet)
+- [ ] Client Achat **unique** (`client_achat`) avec une **case à cocher** pour choisir le mode
+  de transport : socket TCP normale (défaut) ou `SSLSocket` (TLS) — le protocole **BSPP reste
+  strictement identique** dans les deux modes (exigence du sujet : « rien à changer »).
+  **BSPPS est écarté** : le code existant (`client_achat_securise`, `ServeurAchatSecurise`,
+  classes `BSPPS*`) implémente un protocole différent (chiffrement au niveau protocole) et sera
+  remplacé par ce client unique à case à cocher.
+- [ ] Côté serveur : port supplémentaire à l'écoute pour les connexions SSL
+  (`SSLServerSocket`), avec le **même traitement des requêtes BSPP** que le port normal
+  (Plans B1/B2 du sujet)
 - [~] Certificats client et serveur signés par un CA personnel (pas auto-signés) —
   `secrets/` contient client/server .p12 et .cer, à vérifier
 - [ ] Application Web de mise à jour de la BD en **HTTPS** (port supplémentaire,
@@ -47,8 +60,8 @@ Légende : `[x]` fait (code écrit et compilé) · `[~]` partiel · `[ ]` à fai
 
 ## Partie 2 — Application mobile Android (Kotlin)
 
-- [ ] Application mobile de commande/réservation réutilisant le protocole BSPPS,
-  avec intégration des certificats
+- [ ] Application mobile de commande/réservation réutilisant le protocole **BSPP** transporté
+  par une couche TLS (BSPPS écarté pour ce projet), avec intégration des certificats
 - [ ] Application découpée en **au moins 3 activités**, usage des intents,
   fragments éventuellement
 - [ ] Choix de la langue (internationalisation) — **au moins 2 langues**
