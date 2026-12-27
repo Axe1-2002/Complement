@@ -1,0 +1,24 @@
+CREATE TABLE IF NOT EXISTS clients (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    last_name VARCHAR(100) NOT NULL,
+    first_name VARCHAR(100) NOT NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS caddies (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    client_id INT NOT NULL,
+    date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    amount DECIMAL(10,2) NOT NULL DEFAULT 0,
+    payed BOOLEAN NOT NULL DEFAULT FALSE,
+    FOREIGN KEY (client_id) REFERENCES clients(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS caddy_items (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    caddy_id INT NOT NULL,
+    book_id INT NOT NULL,
+    quantity INT NOT NULL,
+    UNIQUE KEY (caddy_id, book_id),
+    FOREIGN KEY (caddy_id) REFERENCES caddies(id) ON DELETE CASCADE,
+    FOREIGN KEY (book_id) REFERENCES books(id)
+) ENGINE=InnoDB;

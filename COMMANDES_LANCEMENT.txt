@@ -1,0 +1,178 @@
+Commandes de compilation et de lancement
+=========================================
+
+Depuis la racine du projet :
+
+  cd C:\Users\axek\SynologyDrive\hepl\DACSC\Laboratoire\projet\DACSC_projet
+
+
+1. Client Encodage Java
+-----------------------
+
+Compilation :
+
+  make client-java
+
+Lancement avec le serveur local :
+
+  make run-client-java HOST=localhost PORT_ENCODING=5000
+
+Lancement avec le serveur distant :
+
+  make run-client-java HOST=alpha.azernet.xyz PORT_ENCODING=5000
+
+
+2. Client Achat Java
+--------------------
+
+Compilation :
+
+  make client-achat
+
+Lancement avec le serveur local :
+
+  make run-client-achat HOST=localhost PORT_PAYMENT=5001
+
+Lancement avec le serveur distant :
+
+  make run-client-achat HOST=alpha.azernet.xyz PORT_PAYMENT=5001
+
+
+3. Client Achat Java sécurisé (BSPPS)
+-------------------------------------
+
+Compilation :
+
+  make client-achat-securise
+
+Le client sécurisé nécessite :
+
+- le keystore PKCS#12 contenant la clé privée RSA du client ;
+- le certificat X.509 RSA du serveur, à épingler comme clé publique de confiance ;
+- le mot de passe du keystore fourni dans l'environnement du terminal.
+
+Depuis la racine du projet, les chemins par défaut sont :
+
+  secrets/client.p12
+  secrets/server.cer
+
+Le dossier secrets/ est inclus avec un fichier marqueur; les fichiers de
+cles/certificats qu'il contient sont ignorés par Git. Cette règle n'empêche pas
+Synology Drive ou un autre outil de synchronisation de les copier : excluez
+secrets/ de la synchronisation ou protégez les fichiers.
+
+Seul le mot de passe est obligatoire dans l'environnement.
+
+Exemple PowerShell :
+
+  $env:BSPPS_CLIENT_KEYSTORE_PASSWORD = 'mot-de-passe-du-keystore'
+
+Exemple Linux/WSL :
+
+  export BSPPS_CLIENT_KEYSTORE_PASSWORD='mot-de-passe-du-keystore'
+
+Les chemins et l'alias peuvent être remplacés par BSPPS_CLIENT_KEYSTORE,
+BSPPS_SERVER_CERTIFICATE et BSPPS_CLIENT_KEY_ALIAS. L'alias client vaut
+« client » par défaut.
+
+Lancement avec le serveur local :
+
+  make run-client-achat-securise HOST=localhost PORT_PAYMENT_SECURE=5002
+
+Lancement avec le serveur distant :
+
+  make run-client-achat-securise HOST=alpha.azernet.xyz PORT_PAYMENT_SECURE=5002
+
+Le certificat chargé doit correspondre à la clé publique utilisée par le serveur BSPPS. Le
+certificat contenu dans le keystore client doit correspondre à la clé privée et être connu
+du serveur pour vérifier les signatures. Ces clés ne sont pas générées par le client. Le
+serveur doit déjà écouter sur PORT_PAYMENT_SECURE et parler BSPPS.
+
+
+4. Client Encodage C/Qt
+-----------------------
+
+Compilation :
+
+  make encodage-c
+
+Lancement :
+
+  .\build\encodage-c\encodage-c
+
+Le serveur Encodage utilisé par défaut est configuré dans le code C.
+
+Sous WSLg, lancer avec le backend Wayland et le rendu logiciel :
+
+  wsl bash -lc 'export QT_QPA_PLATFORM=wayland; export LIBGL_ALWAYS_SOFTWARE=1; export QT_WAYLAND_FORCE_DPI=96; ./build/encodage-c/encodage-c'
+
+
+5. Serveur Achat Java
+---------------------
+
+Compilation :
+
+  make server-java
+
+Lancement avec la configuration par défaut :
+
+  make run-server-java
+
+Lancement avec un autre fichier properties :
+
+  make run-server-java JAVA_CONFIG=serveurJava/serveur.local.properties
+
+Lancement avec le port BSPPS :
+
+  make run-server-java-secure JAVA_CONFIG_SECURE=serveurJava/serveur.secure.properties
+
+Le fichier de configuration sécurisé reprend les propriétés habituelles du serveur
+(base de données, PORT_PAYMENT et pool.size) et ajoute :
+
+  PORT_PAYMENT_SECURE=5002
+  BSPPS_SERVER_KEYSTORE=secrets/server.p12
+  BSPPS_SERVER_KEY_ALIAS=server
+  BSPPS_CLIENT_CERTIFICATE=secrets/client.cer
+
+Le mot de passe du keystore serveur doit être défini dans
+BSPPS_SERVER_KEYSTORE_PASSWORD dans l'environnement du processus. Le serveur vérifie les
+signatures avec le certificat client configuré. Le keystore client et ce certificat doivent
+correspondre ; le certificat serveur doit correspondre au keystore serveur. Ne versionnez
+pas de keystores, certificats privés ni mots de passe. Sans PORT_PAYMENT_SECURE, seul le
+port BSPP non sécurisé est démarré.
+
+Le dossier racine secrets/ et le fichier serveurJava/serveur.secure.properties sont ignorés
+par Git. Les commandes make doivent être lancées depuis la racine du projet pour que les
+chemins relatifs soient résolus de la même façon sous Windows et Linux.
+
+
+6. Serveur Encodage C
+---------------------
+
+Compilation :
+
+  make server
+
+Lancement :
+
+  make run-server
+
+
+7. Tout compiler
+---------------
+
+  make all
+
+
+Remarques
+---------
+
+- Le client Encodage Java utilise le port 5000.
+- Le client Achat Java utilise le port 5001.
+- Le client Achat sécurisé utilise le port 5002 par défaut.
+- Les commandes make utilisent les outils javac, java et make.
+- Sous Windows, le chemin de classe Java est séparé par ';' en commande
+  directe, mais les cibles Makefile fournies utilisent leur propre syntaxe.
+- Si une mise à jour WSL supprime Java, restaurer le JDK 17 avec :
+
+  wsl --user root -- bash -lc "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y openjdk-17-jdk"

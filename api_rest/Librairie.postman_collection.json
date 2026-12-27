@@ -1,0 +1,1525 @@
+{
+  "info": {
+    "name": "DACSC – Librairie",
+    "description": "Base de test uniquement. Chaque exécution crée deux clients et achète un exemplaire. Lancer dans l’ordre avec le Runner.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "Catalogue disponible",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/books",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    const books = pm.response.json();",
+              "    pm.expect(books.every(b => b.stockQuantity > 0)).to.be.true;",
+              "    const book = books.find(b => b.stockQuantity >= 3);",
+              "    pm.expect(book, \"Prévoir un livre avec au moins 3 exemplaires\").to.exist;",
+              "    pm.collectionVariables.set(\"bookId\", book.id);",
+              "    pm.collectionVariables.set(\"stock\", book.stockQuantity);",
+              "    pm.collectionVariables.set(\"price\", book.price);",
+              "    pm.collectionVariables.set(\"title\", encodeURIComponent(book.title));",
+              "    pm.collectionVariables.set(\"author\", book.author.id);",
+              "    pm.collectionVariables.set(\"subject\", book.subject.id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Liste /authors",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/authors",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    pm.expect(pm.response.json().some(x => x.id === Number(pm.collectionVariables.get(\"author\")))).to.be.true;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Liste /subjects",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/subjects",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    pm.expect(pm.response.json().some(x => x.id === Number(pm.collectionVariables.get(\"subject\")))).to.be.true;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recherche combinée",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/books?title={{title}}&authorId={{author}}&subjectId={{subject}}&maxPrice={{price}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    pm.expect(pm.response.json().some(b => b.id === Number(pm.collectionVariables.get(\"bookId\")))).to.be.true;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Prix invalide",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/books?maxPrice=-1",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    pm.expect(pm.response.json().status).to.eql(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Livre inconnu",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/books/2147483647",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    pm.expect(pm.response.json().status).to.eql(404);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Méthode interdite",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/books",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 405\", function () { pm.response.to.have.status(405); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    pm.expect(pm.response.json().status).to.eql(405);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Prévol CORS",
+      "request": {
+        "method": "OPTIONS",
+        "url": "{{baseUrl}}/api/cart",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    pm.expect(pm.response.headers.get(\"Access-Control-Allow-Headers\")).to.include(\"Authorization\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Accès sans token",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/cart",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    pm.expect(pm.response.json().status).to.eql(401);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST /api/cart/items sans token",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/cart/items",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"bookId\":{{bookId}},\"quantity\":1}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+              "pm.test(\"Erreur JSON\", function () { pm.expect(pm.response.json().status).to.eql(401); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PUT /api/cart/items/{{bookId}} sans token",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/cart/items/{{bookId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"quantity\":3}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+              "pm.test(\"Erreur JSON\", function () { pm.expect(pm.response.json().status).to.eql(401); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "DELETE /api/cart/items/{{bookId}} sans token",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/cart/items/{{bookId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+              "pm.test(\"Erreur JSON\", function () { pm.expect(pm.response.json().status).to.eql(401); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "DELETE /api/cart sans token",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/cart",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+              "pm.test(\"Erreur JSON\", function () { pm.expect(pm.response.json().status).to.eql(401); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST /api/cart/purchase sans token",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/cart/purchase",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+              "pm.test(\"Erreur JSON\", function () { pm.expect(pm.response.json().status).to.eql(401); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "JSON invalide",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/register",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    pm.expect(pm.response.json().status).to.eql(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Nom vide",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/register",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"lastName\":\"\",\"firstName\":\"Zoé\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    pm.expect(pm.response.json().status).to.eql(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Inscription A",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/register",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"lastName\":\"Démo\",\"firstName\":\"Zoé\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    pm.collectionVariables.set(\"clientId\", pm.response.json().clientId);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Prénom incorrect",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"lastName\":\"Démo\",\"firstName\":\"Marc\",\"clientId\":{{clientId}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    pm.expect(pm.response.json().status).to.eql(401);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Connexion A",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"lastName\":\"Démo\",\"firstName\":\"Zoé\",\"clientId\":{{clientId}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    pm.collectionVariables.set(\"token\", pm.response.json().token);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Inscription B",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/register",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"lastName\":\"Démo\",\"firstName\":\"ZoéB\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    pm.collectionVariables.set(\"clientIdB\", pm.response.json().clientId);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Connexion B",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"lastName\":\"Démo\",\"firstName\":\"ZoéB\",\"clientId\":{{clientIdB}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    pm.collectionVariables.set(\"tokenB\", pm.response.json().token);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Panier de 0 exemplaire(s)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/cart",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    const cart = pm.response.json();",
+              "    pm.expect(cart.items.length).to.eql(0);",
+              "    pm.expect(cart.amount).to.be.closeTo(Number(pm.collectionVariables.get(\"price\")) * 0, 0.001);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ajouter 0",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/cart/items",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"bookId\":{{bookId}},\"quantity\":0}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    pm.expect(pm.response.json().status).to.eql(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ajout d’un livre inexistant",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/cart/items",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"bookId\":2147483647,\"quantity\":1}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+              "pm.test(\"Erreur JSON\", function () { pm.expect(pm.response.json().status).to.eql(404); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Aucun panier créé après le refus",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/cart",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    const cart = pm.response.json();",
+              "    pm.expect(cart.items.length).to.eql(0);",
+              "    pm.expect(cart.amount).to.be.closeTo(Number(pm.collectionVariables.get(\"price\")) * 0, 0.001);",
+              "    pm.expect(cart).not.to.have.property(\"id\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Modification d’une ligne absente",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/cart/items/{{bookId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"quantity\":3}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+              "pm.test(\"Erreur JSON\", function () { pm.expect(pm.response.json().status).to.eql(404); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ajouter 1",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/cart/items",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"bookId\":{{bookId}},\"quantity\":1}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ajouter 1",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/cart/items",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"bookId\":{{bookId}},\"quantity\":1}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Panier de 2 exemplaire(s)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/cart",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    const cart = pm.response.json();",
+              "    pm.expect(cart.items.length).to.eql(1);",
+              "    pm.expect(cart.items[0].quantity).to.eql(2);",
+              "    pm.expect(cart.items[0].bookId).to.eql(Number(pm.collectionVariables.get(\"bookId\")));",
+              "    pm.expect(cart.amount).to.be.closeTo(Number(pm.collectionVariables.get(\"price\")) * 2, 0.001);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Contrôler le stock (variation -2)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/books/{{bookId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    pm.expect(pm.response.json().stockQuantity).to.eql(Number(pm.collectionVariables.get(\"stock\")) + (-2));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Panier isolé du client B",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/cart",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenB}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    pm.expect(pm.response.json().items).to.be.empty;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Suppression impossible par B",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/cart/items/{{bookId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenB}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    pm.expect(pm.response.json().status).to.eql(404);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Déconnexion B",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/logout",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenB}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ajouter {{stock}}",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/cart/items",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"bookId\":{{bookId}},\"quantity\":{{stock}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    pm.expect(pm.response.json().status).to.eql(409);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Modification au-delà du stock",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/cart/items/{{bookId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"quantity\":2147483647}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });",
+              "pm.test(\"Erreur JSON\", function () { pm.expect(pm.response.json().status).to.eql(409); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Panier de 2 exemplaire(s)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/cart",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    const cart = pm.response.json();",
+              "    pm.expect(cart.items.length).to.eql(1);",
+              "    pm.expect(cart.items[0].quantity).to.eql(2);",
+              "    pm.expect(cart.items[0].bookId).to.eql(Number(pm.collectionVariables.get(\"bookId\")));",
+              "    pm.expect(cart.amount).to.be.closeTo(Number(pm.collectionVariables.get(\"price\")) * 2, 0.001);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Fixer la quantité à 3",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/cart/items/{{bookId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"quantity\":3}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Panier de 3 exemplaire(s)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/cart",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    const cart = pm.response.json();",
+              "    pm.expect(cart.items.length).to.eql(1);",
+              "    pm.expect(cart.items[0].quantity).to.eql(3);",
+              "    pm.expect(cart.items[0].bookId).to.eql(Number(pm.collectionVariables.get(\"bookId\")));",
+              "    pm.expect(cart.amount).to.be.closeTo(Number(pm.collectionVariables.get(\"price\")) * 3, 0.001);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Contrôler le stock (variation -3)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/books/{{bookId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    pm.expect(pm.response.json().stockQuantity).to.eql(Number(pm.collectionVariables.get(\"stock\")) + (-3));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Supprimer la ligne",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/cart/items/{{bookId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Contrôler le stock (variation 0)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/books/{{bookId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    pm.expect(pm.response.json().stockQuantity).to.eql(Number(pm.collectionVariables.get(\"stock\")) + (0));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ajouter 2",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/cart/items",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"bookId\":{{bookId}},\"quantity\":2}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Annuler le panier",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/cart",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Contrôler le stock (variation 0)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/books/{{bookId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    pm.expect(pm.response.json().stockQuantity).to.eql(Number(pm.collectionVariables.get(\"stock\")) + (0));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Achat vide",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/cart/purchase",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    pm.expect(pm.response.json().status).to.eql(409);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ajouter 1",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/cart/items",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"bookId\":{{bookId}},\"quantity\":1}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Valider un achat réel en base de test",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/cart/purchase",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Second paiement refusé",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/cart/purchase",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });",
+              "pm.test(\"Erreur JSON\", function () { pm.expect(pm.response.json().status).to.eql(409); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Panier de 0 exemplaire(s)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/cart",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    const cart = pm.response.json();",
+              "    pm.expect(cart.items.length).to.eql(0);",
+              "    pm.expect(cart.amount).to.be.closeTo(Number(pm.collectionVariables.get(\"price\")) * 0, 0.001);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Contrôler le stock (variation -1)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/books/{{bookId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    pm.expect(pm.response.json().stockQuantity).to.eql(Number(pm.collectionVariables.get(\"stock\")) + (-1));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Déconnexion A",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/logout",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Token révoqué",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/cart",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+              "pm.test(\"Vérification de la réponse\", function () {",
+              "    pm.expect(pm.response.json().status).to.eql(401);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

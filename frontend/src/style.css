@@ -1,0 +1,172 @@
+:root {
+  font: 13px "Arial", "Liberation Sans", sans-serif;
+  color: #141414;
+  background: #d3d8de;
+  --surface: #eee;
+  --edge: #8d99a6;
+}
+* { box-sizing: border-box }
+body,h2 { margin: 0 }
+.window {
+  max-width: 1440px;
+  margin: 0 auto;
+  background: var(--surface);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  border: 1px outset #ddd;
+  padding: 0 10px 6px;
+  gap: 9px;
+}
+header,dialog .heading {
+  background: linear-gradient(#496c96,#294d78);
+  color: white;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 -10px;
+  padding: 6px 9px;
+  font-size: 14px;
+}
+fieldset {
+  margin: 0;
+  border: 1px solid #aeb8c2;
+  box-shadow: inset 0 0 0 1px white, 1px 1px white;
+  padding: 9px 11px 10px;
+  min-width: 0;
+}
+legend { color: #263d5a; font-weight: bold; padding: 0 5px }
+form, label,.inline,.actions,footer { display: flex; align-items: center; gap: 6px }
+form { flex-wrap: wrap; gap: 9px 14px }
+label,.inline { white-space: nowrap }
+label { flex: 1 }
+input,select,button {
+  font: inherit;
+  color: #101010;
+  border-radius: 0;
+  min-height: 25px;
+}
+input,select {
+  background: white;
+  padding: 2px 5px;
+  border: 1px solid #8794a2;
+  box-shadow: inset 1px 1px #dadada;
+  width: 100%;
+  min-width: 90px;
+}
+input[type=checkbox] { width: 14px; min-width: 14px; min-height: 14px; height: 14px; margin: 0; box-shadow: none; accent-color: #375d8e }
+input[type=number] { width: 86px; min-width: 65px }
+input:disabled { background: #eee; color: #606060; border-color: #b7b7b7 }
+button,select {
+  cursor: pointer;
+  background: linear-gradient(#fbfcfd, #e1e9f2 51%, #d2deeb 52%, #e5ecf4);
+  border: 1px solid #8293a5;
+  box-shadow: inset 1px 1px white, inset -1px -1px #cbd4df;
+}
+button { padding: 4px 14px; font-weight: bold; white-space: nowrap }
+button:hover:not(:disabled) { background: linear-gradient(#fff,#bfd9f3) }
+button:active:not(:disabled) { background: #c2d5ec; box-shadow: inset 1px 1px #8f9ba9 }
+button:disabled { color: #797979; text-shadow: 1px 1px white; cursor: default; background: #e7e7e7; border-color: #b7b7b7 }
+:focus-visible { outline: 1px dotted #1d3858; outline-offset: -4px }
+input:focus,select:focus { outline: 1px solid #3c72b4; outline-offset: 0 }
+.error { color: #a51414 }
+main { display: grid; flex: 1; grid-template-rows: minmax(330px,1.35fr) minmax(210px,1fr); gap: 9px; min-width: 0 }
+main.expanded { grid-template-rows: minmax(430px,1fr) }
+main fieldset { display: flex; flex-direction: column; gap: 9px }
+.scroll {
+  overflow: auto;
+  flex: 1;
+  height: 0;
+  contain: size;
+  border: 1px solid #8a96a4;
+  background: white;
+  box-shadow: inset 1px 1px #e2e2e2;
+}
+table { border-collapse: separate; border-spacing: 0; width: 100%; white-space: nowrap }
+th,td { border-right: 1px solid #d5d9de; border-bottom: 1px solid #d5d9de; padding: 3px 7px; height: 24px }
+th {
+  position: sticky; top: 0;
+  background: linear-gradient(#fafafa,#e1e6eb);
+  border-right-color: #abb4bd;
+  border-bottom-color: #a5afb9;
+  box-shadow: inset 1px 1px white;
+  font-weight: normal;
+  padding: 0;
+}
+th button { width: 100%; background: transparent; padding: 3px 8px; border: 0; box-shadow: none; font-weight: normal }
+th button span { font-size: 9px }
+th:first-child { width: 5%; min-width: 47px }
+th:nth-child(2) { width: 33% }
+.cart th:nth-child(2) { width: 48% }
+.catalogue th:nth-child(3) { width: 18% }
+.catalogue th:nth-child(4) { width: 14% }
+tbody tr { cursor: default }
+tbody tr:hover { background: #edf4fd }
+tbody tr.selected { background: #3366a3; color: white }
+.selected td { border-color: #517eb3 }
+td:first-child,.num { text-align: right; font-variant-numeric: tabular-nums }
+.center { text-align: center }
+.empty { padding: 22px 10px; text-align: center; color: #696969 }
+.empty.error { color: #a51414 }
+.actions { justify-content: flex-end; flex-wrap: wrap; gap: 8px }
+.summary { margin-right: auto }
+strong.summary { font-size: 14px }
+input.quantity { width: 68px; min-height: 23px }
+dialog { width: min(390px,96vw); padding: 0 13px 13px; border: 2px outset #e2e2e2; background: var(--surface); box-shadow: 4px 5px 12px #0004 }
+dialog::backdrop { background: #1d273338 }
+dialog .heading { margin: 0 -13px 14px; justify-content: space-between; padding: 4px 6px }
+dialog h2 { font-size: 14px }
+dialog button.icon { padding: 0; min-height: 20px; width: 21px }
+dialog h3 { margin: 0 0 5px }
+dialog p { margin: 8px 0 18px }
+dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px; padding: 10px; border: 1px inset white; background: white }
+dialog dd { text-align: right }
+@media(max-width:1100px) {
+  form { gap: 7px }
+  button { padding-inline: 8px }
+  label { flex-basis: 21% }
+  .criteria .inline label { flex: none }
+}
+@media(max-width:760px) {
+  .window { padding-inline: 6px; gap: 7px }
+  header { margin-inline: -6px }
+  fieldset { padding: 7px }
+  form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)) }
+  form label,.inline { flex-wrap: wrap; gap: 3px }
+  .criteria .inline label { flex: 0 0 100% }
+  .inline input[type=number] { flex: 1; min-height: 25px }
+  main { grid-template-rows: 460px 290px }
+  th:nth-child(2),.cart th:nth-child(2) { width: auto }
+  .summary { width: 100% }
+  .actions { gap: 5px }
+  .cart .actions { display: grid; grid-template-columns: repeat(2,1fr) }
+  .cart .summary { grid-column: span 2 }
+  .cart button { white-space: normal }
+  .catalogue td:nth-child(2),.cart td:nth-child(2) { max-width: 170px; min-width: 135px; white-space: normal }
+  .catalogue td:nth-child(3) { white-space: normal; min-width: 90px }
+  th:first-child { min-width: 32px }
+  td { padding-inline: 4px }
+}
+@media(min-width: 990px) and (max-width: 1200px) {
+  .criteria>label { flex: 1 1 0; min-width: 0 }
+  .criteria select,.criteria input[type=search] { min-width: 0 }
+  .criteria { gap: 7px }
+}
+@media(min-width: 761px) and (max-height: 740px) {
+  main { grid-template-rows: minmax(255px,1.35fr) minmax(176px,1fr) }
+}
+
+.account-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 13px }
+.account-actions span { max-width: 35vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.account-form { display: grid; gap: 13px }
+.account-form label { display: grid; gap: 4px }
+.account-form input[type=number] { width: 100% }
+.account-form p { margin: 0; line-height: 1.45; overflow-wrap: anywhere }
+.account-form .switch { background: none; box-shadow: none; border: 0; color: #234f89; text-decoration: underline; font-weight: normal }
+footer { font-size: 13px; padding: 2px 3px; gap: 14px }
+@media(max-width: 560px) {
+  header { flex-wrap: wrap }
+  .account-actions { width: 100%; justify-content: flex-end; gap: 5px }
+  .account-actions span { max-width: 50vw }
+}

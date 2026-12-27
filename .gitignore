@@ -1,0 +1,13 @@
+.idea
+build
+serveurJava/serveur.local.properties
+serveurJava/serveur.secure.properties
+serveurJava/target/
+/secrets/*
+!/secrets/.gitkeep
+1_CommunicationsRéseauxEnC_V2.3.1.pdf
+1_CommunicationsRéseauxEnC_V2.3.0.pdf
+2_ThreadsJava_V2.0.1.pdf
+3_JDBC_V2.1.pdf
+4_CommunicationsReseauxEnJava_V1.3.pdf
+5_CryptographieEtJava_V1.0.4.pdf

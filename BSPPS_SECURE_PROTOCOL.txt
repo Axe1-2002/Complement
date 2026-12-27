@@ -1,0 +1,229 @@
+BSPPS SECURE JAVA CLIENT/SERVER
+================================
+
+Purpose
+-------
+
+BSPPS (Books Shopping Payment Protocol Secure) is the protocol used by the
+secure Swing shopping client and the Java shopping server. It serves existing
+customers who authenticate with their name, first name, and customer number.
+The secure listener runs in the existing server process on PORT_PAYMENT_SECURE;
+the original BSPP listener remains available separately on PORT_PAYMENT.
+
+The secure implementation is deliberately limited to the Java desktop client,
+the BSPPS protocol library, and the Java server. It reuses the existing book
+search DAO and AchatService for catalogue and cart operations.
+
+Main code locations
+-------------------
+
+libs/java/com/hepl/axal/protocol/bspps/BSPPS.java
+    BSPPS request/response types, serialization filter, encoders, encryption,
+    signatures, and response HMAC functions.
+
+serveurJava/src/main/java/com/hepl/axal/server/ServeurAchat.java
+    Starts the normal listener and, when PORT_PAYMENT_SECURE is configured,
+    the additional BSPPS listener.
+
+serveurJava/src/main/java/com/hepl/axal/server/ServeurAchatSecurise.java
+    Accepts secure connections and assigns each connection its own thread.
+
+serveurJava/src/main/java/com/hepl/axal/server/BSPPSConnectionHandler.java
+    Owns the socket and object streams, reads requests until the connection
+    closes, and triggers session cleanup.
+
+serveurJava/src/main/java/com/hepl/axal/server/BSPPSRequestProcessor.java
+    Handles per-session state and command-specific validation and calls the
+    existing DAOs and AchatService.
+
+serveurJava/src/main/java/com/hepl/axal/server/BSPPSServerCredentials.java
+    Loads and validates server/client certificates and key material.
+
+client_achat_securise/src/main/java/com/hepl/axal/client/achat/securise/
+    Swing client panels, network/session handling, and client/server
+    certificate loading.
+
+Wire format and crypto
+----------------------
+
+The client and server exchange serialized BSPPS Request and Response objects
+over a TCP socket. Both sides use Object streams; the server applies an
+ObjectInputFilter that limits the allowed classes and object graph size.
+Commands and payloads are validated again by the server before use.
+
+The secure Java server registers Bouncy Castle as its first JCA provider.
+The client uses the standard JDK crypto provider. The algorithms and parameters
+are compatible between the providers:
+
+  - RSA-OAEP with SHA-256 and MGF1-SHA-256 wraps the session key.
+  - AES-256-GCM encrypts cart-item and payment payloads.
+  - SHA256withRSA signs cancellation and payment requests.
+  - HMAC-SHA-256 authenticates selected server responses.
+  - SHA-256 creates the salted customer-number digest.
+
+Each GCM-encrypted payload has a fresh 12-byte nonce and uses the command name
+as authenticated additional data (AAD). This binds ciphertext to its command,
+so ciphertext produced for one command cannot be accepted as another.
+
+Connection and login sequence
+-----------------------------
+
+1. The client opens a TCP connection to PORT_PAYMENT_SECURE. The socket remains
+   open for the customer's session.
+2. The client sends LOGIN identity data (last name and first name).
+3. If the server finds matching existing customer records, it generates a
+   random 32-byte salt and returns it as a login challenge. It does not create
+   new customers.
+4. The client generates a random 32-byte AES session key, calculates
+   SHA-256(salt || UTF-8(decimal customer number)), and encrypts the session
+   key with the server public key from the pinned server certificate.
+5. The client sends the digest and encrypted session key in the LOGIN proof.
+   The customer number itself is not sent in this request.
+6. The server calculates the digest for each matching customer ID and compares
+   it in constant time. If one matches, it decrypts the session key with its
+   private key and opens the session. A successful LOGIN response includes an
+   HMAC computed with the new session key; the client verifies it.
+
+The server stores the authenticated customer ID and session key in connection
+state. It prevents the same customer from having concurrent sessions through
+either the secure or original listener.
+
+Commands
+--------
+
+SELECT_BOOK
+    Sends the title, author, subject, and optional maximum-price criteria.
+    The server uses the existing BookDAO/search view model and returns the
+    matching books. The secure client requires login before sending it.
+
+ADD_CADDY_ITEM / DEL_CADDY_ITEM
+    The book ID and quantity are encoded as two 32-bit integers, then
+    encrypted with AES-GCM. The server decrypts and validates the data before
+    calling AchatService. The service reserves or restores stock and updates
+    the cart transactionally. These responses are not HMAC-protected.
+
+CANCEL_CADDY
+    The client signs the customer ID with its RSA private key. The server
+    checks the signature with the configured client certificate and checks
+    that the signed ID is the ID in the current session. It then cancels the
+    cart and returns a response authenticated with HMAC.
+
+PAY_CADDY
+    The client encodes the session customer ID, card number, and card name,
+    encrypts that payload with AES-GCM, then signs the encrypted payload with
+    its RSA private key. The server verifies the signature, decrypts the data,
+    checks that the customer ID matches the session, and validates the VISA
+    number before asking AchatService to mark the cart as paid. The response
+    is authenticated with HMAC.
+
+The HMAC covers the command, success/failure status, and error text. For these
+commands the response data is only the corresponding success boolean. LOGIN
+rejections and catalogue/cart-item responses do not carry a response HMAC.
+
+Session cleanup
+---------------
+
+The server handles each accepted secure socket on its own connection thread
+and limits the secure listener to 100 simultaneous connections. If a
+connection closes while a customer session is active, the server cancels any
+unpaid cart, restores its reserved stock through AchatService, and releases
+the customer ID for another session.
+
+Key and certificate setup
+-------------------------
+
+The credentials are not generated by the client or server. Create the
+keystores and X.509 certificates separately and keep private keys and
+passwords out of source control. From the repository root, use the same local
+file layout on Windows and Linux:
+
+  secrets/server.p12    server private key and matching certificate
+  secrets/server.cer    public server certificate pinned by the client
+  secrets/client.p12    client private key and matching certificate
+  secrets/client.cer    public client certificate trusted by the server
+
+These are local files, not project deliverables. The root secrets/ directory
+is present in the checkout via a placeholder file; Git ignores credentials
+placed there. The local serveurJava/serveur.secure.properties is also ignored.
+
+Server properties (in addition to the normal DB, PORT_PAYMENT, and pool.size
+properties) use relative paths:
+
+  PORT_PAYMENT_SECURE=5002
+  BSPPS_SERVER_KEYSTORE=secrets/server.p12
+  BSPPS_SERVER_KEY_ALIAS=server
+  BSPPS_CLIENT_CERTIFICATE=secrets/client.cer
+
+Java accepts these forward-slash paths on both operating systems. Run the
+commands from the repository root so relative paths resolve consistently.
+Set the server keystore password in BSPPS_SERVER_KEYSTORE_PASSWORD in the
+server process environment; do not put it in the properties file. The server
+uses the PKCS#12 entry password for both loading the store and private key.
+
+The client uses these relative paths by default:
+
+  secrets/client.p12
+  secrets/server.cer
+
+Set the client keystore password in the environment:
+
+  BSPPS_CLIENT_KEYSTORE_PASSWORD
+
+Optional environment overrides are BSPPS_CLIENT_KEYSTORE and
+BSPPS_SERVER_CERTIFICATE. BSPPS_CLIENT_KEY_ALIAS defaults to "client".
+
+The server keystore must contain the server RSA private key and its matching
+certificate. The client keystore must contain the client RSA private key and
+matching certificate. BSPPS_CLIENT_CERTIFICATE must be that client
+certificate; BSPPS_SERVER_CERTIFICATE must be the server certificate. The
+current server trusts one configured client certificate, which can be shared
+by client installations for this lab. Certificates must be currently valid,
+and RSA keys must be at least 2048 bits.
+
+Keep server.p12 on the server host; distribute only server.cer to clients.
+Keep client.p12 on client hosts; install client.cer on the server. For this
+lab's single-client-certificate setup, Windows and Linux client installations
+can use separate secure copies of the same client.p12. Each copy represents
+the same client identity.
+
+Git ignore is not encryption and does not prevent other sync software from
+copying files. This project may be stored inside a synchronized folder, so
+exclude secrets/ from cloud/device sync or protect the transfer and storage
+with appropriate encryption. Never copy the server private key to a client.
+
+Run
+---
+
+Create a local serveurJava/serveur.secure.properties file with the normal
+server/database settings and the BSPPS properties above. Keep that file
+untracked if it contains local credentials or machine-specific paths.
+
+  make server-java
+  make run-server-java-secure JAVA_CONFIG_SECURE=serveurJava/serveur.secure.properties
+
+Set BSPPS_CLIENT_KEYSTORE_PASSWORD (and any optional path overrides), then run:
+
+  make client-achat-securise
+  make run-client-achat-securise HOST=localhost PORT_PAYMENT_SECURE=5002
+
+The server starts its secure listener only when PORT_PAYMENT_SECURE is present
+in the selected properties file. Otherwise only the normal BSPP port is
+started.
+
+Security boundaries
+-------------------
+
+BSPPS is a lab protocol over raw TCP, not TLS. The client pins the server
+certificate for the session-key exchange; the server pins a single client
+certificate for request signatures. There is no general certificate-chain
+validation or TLS channel.
+
+Login identity fields, search criteria/results, and ADD/DEL success responses
+are not encrypted/authenticated by this protocol. The salted customer-number
+digest is also sent over the connection: the salt prevents simple reuse of a
+captured digest in a later challenge, but customer numbers may be guessable.
+The protocol has no request sequence numbers or explicit replay cache.
+
+PAY_CADDY only causes the existing application service to mark the cart as
+paid. It does not contact a payment processor. Do not use real card details
+with this lab implementation.

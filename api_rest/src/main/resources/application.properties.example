@@ -1,0 +1,6 @@
+db.url=jdbc:mysql://localhost:3306/books_demo
+db.user=books
+db.password=CHANGE_ME
+db.connectionPoolSize=5
+http.port=8080
+http.threadPoolSize=10
