@@ -34,6 +34,10 @@ export interface ClientName {
   lastName: string
 }
 
+export interface ClientRegistration extends ClientName {
+  email: string
+}
+
 export interface CartItem {
   bookId: number
   title: string

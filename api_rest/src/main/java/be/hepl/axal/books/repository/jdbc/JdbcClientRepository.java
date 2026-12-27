@@ -20,13 +20,14 @@ public class JdbcClientRepository implements ClientRepository {
 
     @Override
     public Client create(Client client) {
-        String sql = "INSERT INTO clients (last_name, first_name) VALUES (?, ?)";
+        String sql = "INSERT INTO clients (last_name, first_name, email) VALUES (?, ?, ?)";
         Connection con = null;
         try {
             con = database.getConnection();
             try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
                 ps.setString(1, client.getLastName());
                 ps.setString(2, client.getFirstName());
+                ps.setString(3, client.getEmail());
                 ps.executeUpdate();
                 try (ResultSet keys = ps.getGeneratedKeys()) {
                     if (!keys.next()) {
@@ -45,7 +46,7 @@ public class JdbcClientRepository implements ClientRepository {
 
     @Override
     public Optional<Client> findById(int id) {
-        String sql = "SELECT id, last_name, first_name FROM clients WHERE id = ?";
+        String sql = "SELECT id, last_name, first_name, email FROM clients WHERE id = ?";
         Connection con = null;
         try {
             con = database.getConnection();
@@ -56,7 +57,8 @@ public class JdbcClientRepository implements ClientRepository {
                         return Optional.empty();
                     }
                     return Optional.of(new Client(rs.getInt("id"),
-                            rs.getString("last_name"), rs.getString("first_name")));
+                            rs.getString("last_name"), rs.getString("first_name"),
+                            rs.getString("email")));
                 }
             }
         } catch (SQLException e) {

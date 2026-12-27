@@ -24,8 +24,8 @@ public final class BSPP {
     }
 
 
-    public static Request client(String lastName, String firstName, boolean newClient) {
-        return new Request(Command.CLIENT, new ClientData(lastName, firstName, newClient));
+    public static Request client(String lastName, String firstName, String email, boolean newClient) {
+        return new Request(Command.CLIENT, new ClientData(lastName, firstName, email, newClient));
     }
 
 
@@ -175,11 +175,14 @@ public final class BSPP {
 
         public final String firstName;
 
+        public final String email;
+
         public final boolean newClient;
 
-        private ClientData(String lastName, String firstName, boolean newClient) {
+        private ClientData(String lastName, String firstName, String email, boolean newClient) {
             this.lastName = required(lastName, "lastName");
             this.firstName = required(firstName, "firstName");
+            this.email = required(email, "email");
             this.newClient = newClient;
         }
     }

@@ -46,6 +46,61 @@ public class AppConfig {
         return positiveInt("http.threadPoolSize");
     }
 
+    // Propriétés SMTP optionnelles : si smtp.host est absent ou vide,
+    // l'envoi des e-mails est désactivé (aucune exception au démarrage).
+
+    public String getSmtpHost() {
+        return optional("smtp.host");
+    }
+
+    public int getSmtpPort() {
+        return optionalInt("smtp.port", 587);
+    }
+
+    public String getSmtpUser() {
+        return optional("smtp.user");
+    }
+
+    public String getSmtpPassword() {
+        return optional("smtp.password");
+    }
+
+    public String getSmtpFrom() {
+        return optional("smtp.from");
+    }
+
+    public boolean getSmtpStartTls() {
+        return optionalBoolean("smtp.starttls", true);
+    }
+
+    private String optional(String key) {
+        String value = properties.getProperty(key);
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim();
+    }
+
+    private int optionalInt(String key, int defaultValue) {
+        String value = optional(key);
+        if (value == null) {
+            return defaultValue;
+        }
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            throw new IllegalStateException("La propriete " + key + " doit etre un entier", e);
+        }
+    }
+
+    private boolean optionalBoolean(String key, boolean defaultValue) {
+        String value = optional(key);
+        if (value == null) {
+            return defaultValue;
+        }
+        return Boolean.parseBoolean(value);
+    }
+
     private String required(String key) {
         String value = properties.getProperty(key);
         if (value == null || value.isBlank()) {

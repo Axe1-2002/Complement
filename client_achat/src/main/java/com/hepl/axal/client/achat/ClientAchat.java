@@ -30,6 +30,7 @@ public final class ClientAchat extends JFrame {
 
     private final JTextField lastName = new JTextField();
     private final JTextField firstName = new JTextField();
+    private final JTextField email = new JTextField();
     private final JCheckBox newClient = new JCheckBox("Nouveau client", true);
     private final JButton connectButton = new JButton("Valider le client");
     private final JButton disconnectButton = new JButton("Annuler la session");
@@ -125,6 +126,14 @@ public final class ClientAchat extends JFrame {
         panel.add(disconnectButton, constraints);
         constraints.gridx = 0;
         constraints.gridy = 1;
+        constraints.gridwidth = 1;
+        constraints.weightx = 0;
+        panel.add(new JLabel("Email :"), constraints);
+        constraints.gridx = 1;
+        constraints.weightx = 1;
+        panel.add(email, constraints);
+        constraints.gridx = 0;
+        constraints.gridy = 2;
         constraints.gridwidth = 7;
         panel.add(clientStatus, constraints);
         return panel;
@@ -193,6 +202,7 @@ public final class ClientAchat extends JFrame {
     private void setSessionState(boolean connected) {
         lastName.setEnabled(!connected);
         firstName.setEnabled(!connected);
+        email.setEnabled(!connected);
         newClient.setEnabled(!connected);
         connectButton.setEnabled(!connected);
         disconnectButton.setEnabled(connected);
@@ -206,8 +216,13 @@ public final class ClientAchat extends JFrame {
     private void connectClient() {
         String customerLastName = lastName.getText().trim();
         String customerFirstName = firstName.getText().trim();
+        String customerEmail = email.getText().trim();
         if (customerLastName.isEmpty() || customerFirstName.isEmpty()) {
             showError("Client", "Le nom et le prénom sont obligatoires.");
+            return;
+        }
+        if (customerEmail.isEmpty() || !customerEmail.contains("@")) {
+            showError("Client", "L'email est obligatoire et doit contenir '@'.");
             return;
         }
 
@@ -215,7 +230,7 @@ public final class ClientAchat extends JFrame {
         runRequest("Connexion au serveur Achat...", () -> {
             openConnection();
             BSPP.Response response = exchange(BSPP.client(
-                    customerLastName, customerFirstName, createClient));
+                    customerLastName, customerFirstName, customerEmail, createClient));
             ensureAccepted(response, "Le serveur n'a pas identifié le client.");
             if (!(response.data instanceof Integer) || (Integer) response.data <= 0) {
                 throw new IOException("Numéro de client invalide.");
@@ -362,6 +377,7 @@ public final class ClientAchat extends JFrame {
         displayedBooks.clear();
         lastName.setText("");
         firstName.setText("");
+        email.setText("");
         refreshCart();
         clientStatus.setText("Aucun client sélectionné.");
         setSessionState(false);
@@ -458,6 +474,7 @@ public final class ClientAchat extends JFrame {
         if (busy) {
             lastName.setEnabled(false);
             firstName.setEnabled(false);
+            email.setEnabled(false);
             newClient.setEnabled(false);
             connectButton.setEnabled(false);
             disconnectButton.setEnabled(false);

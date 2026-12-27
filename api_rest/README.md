@@ -29,7 +29,7 @@ Les exemples prennent `http://localhost:8080` comme base. Les corps de requête 
 
 | Méthode et route | Corps ou paramètres | Réponse si succès |
 | --- | --- | --- |
-| POST /api/auth/register | `{"lastName":"Martin","firstName":"Léa"}` | 201, par exemple `{"clientId":1}` |
+| POST /api/auth/register | `{"lastName":"Martin","firstName":"Léa","email":"lea.martin@example.com"}` | 201, par exemple `{"clientId":1}` |
 | POST /api/auth/login | `{"lastName":"Martin","firstName":"Léa","clientId":1}` | 200, objet contenant `token` |
 | POST /api/auth/logout | Token courant | 204 |
 | GET /api/books | Filtres facultatifs `title`, `authorId`, `subjectId`, `maxPrice` | 200, liste des livres en stock |
@@ -46,6 +46,23 @@ Les exemples prennent `http://localhost:8080` comme base. Les corps de requête 
 Exemple de recherche combinée avec les données de démonstration, `GET /api/books?title=Java&authorId=2&subjectId=2&maxPrice=25`. Les critères se cumulent. Le prix plafond est inclus. Un résultat vide donne 200 et `[]`.
 
 Une réponse 204 a un corps vide. Dans Vue, attends la réussite de la modification puis relis le panier par GET. Une réponse d'erreur contient par exemple `{"status":409,"error":"Stock insuffisant"}`.
+
+## Envoi des e-mails (SMTP)
+
+L'API envoie des e-mails en **best-effort** via Jakarta Mail : un e-mail de bienvenue à l'inscription (`POST /api/auth/register`) et un ticket de caisse en pièce jointe `.txt` (`ticket-caisse-<numéro>.txt`) après un achat (`POST /api/cart/purchase`). Ces envois ne font jamais échouer les requêtes : si le SMTP est indisponible ou non configuré, l'inscription et l'achat réussissent quand même (l'erreur est journalisée).
+
+La configuration se fait dans `application.properties` avec les clés `smtp.*` (modèle : [application.properties.example](src/main/resources/application.properties.example)) :
+
+| Clé | Défaut | Rôle |
+| --- | --- | --- |
+| `smtp.host` | — | Serveur SMTP. Absent, vide ou `CHANGE_ME` = envoi désactivé |
+| `smtp.port` | `587` | Port SMTP |
+| `smtp.user` | — | Utilisateur SMTP (authentification active s'il est renseigné) |
+| `smtp.password` | — | Mot de passe SMTP |
+| `smtp.from` | `smtp.user` | Adresse d'expéditeur |
+| `smtp.starttls` | `true` | Active STARTTLS |
+
+L'adresse e-mail est obligatoire à l'inscription (colonne `clients.email`). Les clients legacy sans e-mail sont ignorés : le serveur journalise et passe au suivant. Pour une base existante, applique [sql/migration_add_client_email.sql](sql/migration_add_client_email.sql).
 
 ## Démonstration Postman
 

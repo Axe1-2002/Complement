@@ -7,18 +7,24 @@ import be.hepl.axal.books.dto.CartItemResponse;
 import be.hepl.axal.books.entity.Book;
 import be.hepl.axal.books.entity.Caddy;
 import be.hepl.axal.books.entity.CaddyItem;
+import be.hepl.axal.books.entity.Client;
 import be.hepl.axal.books.exception.BadRequestException;
 import be.hepl.axal.books.exception.ConflictException;
 import be.hepl.axal.books.exception.NotFoundException;
 import be.hepl.axal.books.repository.CartRepository;
+import be.hepl.axal.books.repository.ClientRepository;
 
 import java.math.BigDecimal;
 
 public class CartService {
     private final CartRepository carts;
+    private final ClientRepository clients;
+    private final MailSender mailer;
 
-    public CartService(CartRepository carts) {
+    public CartService(CartRepository carts, ClientRepository clients, MailSender mailer) {
         this.carts = carts;
+        this.clients = clients;
+        this.mailer = mailer;
     }
 
     public CartResponse getCart(int clientId) {
@@ -77,8 +83,17 @@ public class CartService {
     }
 
     public void purchase(int clientId) {
+        // Capture le panier avant paiement pour construire le ticket de caisse.
+        Caddy cart = carts.findByClientId(clientId).orElse(null);
         if (!carts.purchase(clientId)) {
             throw new ConflictException("Panier vide ou déjà payé");
+        }
+        if (cart != null) {
+            Client client = clients.findById(clientId).orElse(null);
+            if (client != null) {
+                // Best-effort : géré dans MailSender, ne fait jamais échouer l'achat.
+                mailer.sendReceiptEmail(client, cart);
+            }
         }
     }
 }

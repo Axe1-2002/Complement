@@ -3,15 +3,17 @@ package be.hepl.axal.books.dto;
 public class RegisterRequest {
     private String lastName;
     private String firstName;
+    private String email;
 
     // Constructors
 
     public RegisterRequest() {
     }
 
-    public RegisterRequest(String lastName, String firstName) {
+    public RegisterRequest(String lastName, String firstName, String email) {
         this.lastName = lastName;
         this.firstName = firstName;
+        this.email = email;
     }
 
     // Getters
@@ -24,6 +26,10 @@ public class RegisterRequest {
         return firstName;
     }
 
+    public String getEmail() {
+        return email;
+    }
+
     // Setters
 
     public void setLastName(String lastName) {
@@ -32,5 +38,9 @@ public class RegisterRequest {
 
     public void setFirstName(String firstName) {
         this.firstName = firstName;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
     }
 }

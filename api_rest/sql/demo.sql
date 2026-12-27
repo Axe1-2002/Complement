@@ -28,7 +28,8 @@ CREATE TABLE books (
 CREATE TABLE clients (
     id INT AUTO_INCREMENT PRIMARY KEY,
     last_name VARCHAR(100) NOT NULL,
-    first_name VARCHAR(100) NOT NULL
+    first_name VARCHAR(100) NOT NULL,
+    email VARCHAR(255) NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE caddies (

@@ -7,6 +7,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.ArrayList;
 import com.hepl.axal.service.AchatService;
+import com.hepl.axal.service.MailSender;
 import com.hepl.axal.model.dao.ConnectDB;
 import com.hepl.axal.model.dao.AuthorDAO;
 import com.hepl.axal.model.dao.SubjectDAO;
@@ -64,7 +65,8 @@ public class ServeurAchat {
             AuthorDAO authors = new AuthorDAO(connection);
             SubjectDAO subjects = new SubjectDAO(connection);
             BookDAO dao = new BookDAO(connection);
-            AchatService achat = new AchatService(connection);
+            MailSender mailer = new MailSender(config);
+            AchatService achat = new AchatService(connection, mailer);
             ExecutorService pool = Executors.newFixedThreadPool(taillePool);
             BlockingQueue<ClientConnection> fileRequetes = new LinkedBlockingQueue<>();
             Set<ClientConnection> connexions = ConcurrentHashMap.newKeySet();
@@ -233,7 +235,8 @@ public class ServeurAchat {
                     BSPP.ClientData client = (BSPP.ClientData) request.data;
                     if (client.lastName == null || client.lastName.isBlank() || client.firstName == null || client.firstName.isBlank()) break;
                     if (session.clientId != 0) return BSPP.errorResponse(request.command, "Un client est déjà sélectionné.");
-                    int id = achat.client(client.lastName.trim(), client.firstName.trim(), client.newClient);
+                    int id = achat.client(client.lastName.trim(), client.firstName.trim(),
+                            client.email == null ? null : client.email.trim(), client.newClient);
                     if (id < 0) return BSPP.errorResponse(request.command, "Client introuvable.");
                     if (!clientsActifs.add(id)) return BSPP.errorResponse(request.command, "Ce client est déjà pris en charge.");
                     try { achat.annuler(id); }

@@ -1,10 +1,13 @@
 package com.hepl.axal.model.dao;
 
 import com.hepl.axal.model.entity.CaddyItem;
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 
@@ -95,6 +98,39 @@ public final class CaddyItemDAO {
                 s.setInt(1, caddyId);
                 s.executeUpdate();
             }
+        }
+    }
+
+    public List<TicketLine> findTicketLines(int caddyId) throws SQLException {
+        synchronized (connection) {
+            try (PreparedStatement s = connection.prepareStatement(
+                    "SELECT i.quantity, b.title, b.price FROM caddy_items i JOIN books b ON b.id=i.book_id WHERE i.caddy_id=? ORDER BY i.id")) {
+                s.setInt(1, caddyId);
+                try (ResultSet r = s.executeQuery()) {
+                    List<TicketLine> lines = new ArrayList<>();
+                    while (r.next()) {
+                        lines.add(new TicketLine(r.getString("title"), r.getInt("quantity"),
+                                r.getBigDecimal("price")));
+                    }
+                    return lines;
+                }
+            }
+        }
+    }
+
+    public static final class TicketLine {
+        public final String title;
+        public final int quantity;
+        public final BigDecimal unitPrice;
+
+        public TicketLine(String title, int quantity, BigDecimal unitPrice) {
+            this.title = title;
+            this.quantity = quantity;
+            this.unitPrice = unitPrice;
+        }
+
+        public BigDecimal subtotal() {
+            return unitPrice.multiply(BigDecimal.valueOf(quantity));
         }
     }
 }

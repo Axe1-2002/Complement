@@ -10,6 +10,7 @@ const router = useRouter()
 const register = computed(() => route.name === 'register')
 const firstName = ref('')
 const lastName = ref('')
+const email = ref('')
 const id = ref<number>()
 const assigned = ref<number>()
 const submitting = ref(false)
@@ -30,7 +31,7 @@ async function submit() {
   error.value = ''
   try {
     if (register.value) {
-      const result = await auth.register(client)
+      const result = await auth.register({ ...client, email: email.value.trim() })
       assigned.value = id.value = result.clientId
       await router.replace({ name: 'login' })
     } else if (id.value) {
@@ -55,6 +56,7 @@ async function submit() {
       <p v-else-if="assigned" role="status">Compte créé. Conservez votre numéro de client : <strong>{{ assigned }}</strong>.</p>
       <label>Nom <input v-model.trim="lastName" required maxlength="100" autocomplete="family-name" autofocus></label>
       <label>Prénom <input v-model.trim="firstName" required maxlength="100" autocomplete="given-name"></label>
+      <label v-if="register">Email <input v-model.trim="email" required type="email" maxlength="255" autocomplete="email"></label>
       <label v-if="!register">Mon numéro de client <input v-model.number="id" min="1" required type="number"></label>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
       <button :disabled="submitting">{{ register ? 'Créer mon compte' : pending ? 'Se connecter et ajouter' : 'Se connecter' }}</button>

@@ -10,7 +10,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-
 public final class ClientDAO {
     private final Connection connection;
 
@@ -20,10 +19,10 @@ public final class ClientDAO {
 
     public Client findById(int id) throws SQLException {
         synchronized (connection) {
-            try (PreparedStatement s = connection.prepareStatement("SELECT id,last_name,first_name FROM clients WHERE id=?")) {
+            try (PreparedStatement s = connection.prepareStatement("SELECT id,last_name,first_name,email FROM clients WHERE id=?")) {
                 s.setInt(1, id);
                 try (ResultSet r = s.executeQuery()) {
-                    return r.next() ? new Client(r.getInt("id"), r.getString("last_name"), r.getString("first_name")) : null;
+                    return r.next() ? new Client(r.getInt("id"), r.getString("last_name"), r.getString("first_name"), r.getString("email")) : null;
                 }
             }
         }
@@ -31,8 +30,8 @@ public final class ClientDAO {
 
     public boolean update(Client client) throws SQLException {
         synchronized (connection) {
-            try (PreparedStatement s = connection.prepareStatement("UPDATE clients SET last_name=?,first_name=? WHERE id=?")) {
-                s.setString(1, client.lastName); s.setString(2, client.firstName); s.setInt(3, client.id);
+            try (PreparedStatement s = connection.prepareStatement("UPDATE clients SET last_name=?,first_name=?,email=? WHERE id=?")) {
+                s.setString(1, client.lastName); s.setString(2, client.firstName); s.setString(3, client.email); s.setInt(4, client.id);
                 return s.executeUpdate() == 1;
             }
         }
@@ -50,12 +49,12 @@ public final class ClientDAO {
     public Client findByName(String lastName, String firstName) throws SQLException {
         synchronized (connection) {
             try (PreparedStatement s = connection.prepareStatement(
-                    "SELECT id, last_name, first_name FROM clients WHERE last_name=? AND first_name=? ORDER BY id LIMIT 1")) {
+                    "SELECT id, last_name, first_name, email FROM clients WHERE last_name=? AND first_name=? ORDER BY id LIMIT 1")) {
                 s.setString(1, lastName);
                 s.setString(2, firstName);
                 try (ResultSet r = s.executeQuery()) {
                     return r.next() ? new Client(r.getInt("id"), r.getString("last_name"),
-                            r.getString("first_name")) : null;
+                            r.getString("first_name"), r.getString("email")) : null;
                 }
             }
         }
@@ -78,16 +77,17 @@ public final class ClientDAO {
         return ids;
     }
 
-    public Client create(String lastName, String firstName) throws SQLException {
+    public Client create(String lastName, String firstName, String email) throws SQLException {
         synchronized (connection) {
             try (PreparedStatement s = connection.prepareStatement(
-                    "INSERT INTO clients(last_name, first_name) VALUES (?,?)", Statement.RETURN_GENERATED_KEYS)) {
+                    "INSERT INTO clients(last_name, first_name, email) VALUES (?,?,?)", Statement.RETURN_GENERATED_KEYS)) {
                 s.setString(1, lastName);
                 s.setString(2, firstName);
+                s.setString(3, email);
                 s.executeUpdate();
                 try (ResultSet r = s.getGeneratedKeys()) {
                     if (!r.next()) throw new SQLException("Identifiant du client absent");
-                    return new Client(r.getInt(1), lastName, firstName);
+                    return new Client(r.getInt(1), lastName, firstName, email);
                 }
             }
         }

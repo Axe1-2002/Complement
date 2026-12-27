@@ -36,6 +36,7 @@ import be.hepl.axal.books.service.AuthService;
 import be.hepl.axal.books.service.AuthorService;
 import be.hepl.axal.books.service.BookService;
 import be.hepl.axal.books.service.CartService;
+import be.hepl.axal.books.service.MailSender;
 import be.hepl.axal.books.service.SubjectService;
 
 /**
@@ -58,8 +59,10 @@ public class ApiServer {
 
         TokenManager tokenManager = new TokenManager();
 
+        MailSender mailSender = new MailSender(config);
+
         ClientRepository clientRepository = new JdbcClientRepository(database);
-        AuthService authService = new AuthService(clientRepository, tokenManager);
+        AuthService authService = new AuthService(clientRepository, tokenManager, mailSender);
         AuthController authController = new AuthController(authService);
         AuthRouter authRouter = new AuthRouter(authController);
 
@@ -79,7 +82,7 @@ public class ApiServer {
         BookRouter bookRouter = new BookRouter(bookController);
 
         CartRepository cartRepository = new JdbcCartRepository(database);
-        CartService cartService = new CartService(cartRepository);
+        CartService cartService = new CartService(cartRepository, clientRepository, mailSender);
         CartController cartController = new CartController(cartService);
         CartRouter cartRouter = new CartRouter(cartController, authController);
 

@@ -8,28 +8,35 @@ import com.hepl.axal.model.entity.CaddyItem;
 import com.hepl.axal.model.entity.Client;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Objects;
-
 
 public final class AchatService {
     private final Connection connection;
     private final ClientDAO clients;
     private final CaddyDAO caddies;
     private final CaddyItemDAO items;
+    private final MailSender mailer;
 
-    public AchatService(Connection connection) {
+    public AchatService(Connection connection, MailSender mailer) {
         this.connection = Objects.requireNonNull(connection, "connection");
         this.clients = new ClientDAO(connection);
         this.caddies = new CaddyDAO(connection);
         this.items = new CaddyItemDAO(connection);
+        this.mailer = Objects.requireNonNull(mailer, "mailer");
     }
 
-    public int client(String nom, String prenom, boolean nouveau) throws SQLException {
+    public int client(String nom, String prenom, String email, boolean nouveau) throws SQLException {
+        Client created = null;
         synchronized (connection) {
             Client client = clients.findByName(nom, prenom);
             if (client != null) return client.id;
-            return nouveau ? clients.create(nom, prenom).id : -1;
+            if (!nouveau) return -1;
+            created = clients.create(nom, prenom,
+                    email == null || email.isBlank() ? null : email.trim());
         }
+        mailer.envoyerBienvenue(created);
+        return created.id;
     }
 
     public boolean ajouter(int client, int livre, int quantite) throws SQLException {
@@ -68,10 +75,26 @@ public final class AchatService {
     }
 
     public boolean payer(int client) throws SQLException {
-        return transaction(() -> {
+        Caddy[] panierPaye = new Caddy[1];
+        boolean paye = transaction(() -> {
             Caddy panier = caddies.findUnpaidForUpdate(client);
-            return panier != null && caddies.pay(panier.id);
+            if (panier == null || !caddies.pay(panier.id)) return false;
+            panierPaye[0] = panier;
+            return true;
         });
+        if (paye && panierPaye[0] != null) envoyerTicket(client, panierPaye[0]);
+        return paye;
+    }
+
+    private void envoyerTicket(int clientId, Caddy panier) {
+        try {
+            Client client = clients.findById(clientId);
+            if (client == null) return;
+            List<CaddyItemDAO.TicketLine> lines = items.findTicketLines(panier.id);
+            mailer.envoyerTicket(client, panier, lines);
+        } catch (Exception e) {
+            System.err.println("Envoi du ticket de caisse impossible : " + e.getMessage());
+        }
     }
 
     private interface Operation { boolean executer() throws SQLException; }

@@ -395,7 +395,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\"lastName\":\"\",\"firstName\":\"Zoé\"}",
+          "raw": "{\"lastName\":\"\",\"firstName\":\"Zoé\",\"email\":\"zoe.nom-vide@example.com\"}",
           "options": {
             "raw": {
               "language": "json"
@@ -431,7 +431,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\"lastName\":\"Démo\",\"firstName\":\"Zoé\"}",
+          "raw": "{\"lastName\":\"Démo\",\"firstName\":\"Zoé\",\"email\":\"zoe.demo@example.com\"}",
           "options": {
             "raw": {
               "language": "json"
@@ -539,7 +539,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\"lastName\":\"Démo\",\"firstName\":\"ZoéB\"}",
+          "raw": "{\"lastName\":\"Démo\",\"firstName\":\"ZoéB\",\"email\":\"zoeb.demo@example.com\"}",
           "options": {
             "raw": {
               "language": "json"

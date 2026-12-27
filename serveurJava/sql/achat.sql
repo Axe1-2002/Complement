@@ -1,7 +1,8 @@
 CREATE TABLE IF NOT EXISTS clients (
     id INT AUTO_INCREMENT PRIMARY KEY,
     last_name VARCHAR(100) NOT NULL,
-    first_name VARCHAR(100) NOT NULL
+    first_name VARCHAR(100) NOT NULL,
+    email VARCHAR(255)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS caddies (

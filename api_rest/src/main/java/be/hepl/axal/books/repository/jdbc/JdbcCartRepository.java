@@ -27,7 +27,8 @@ public class JdbcCartRepository implements CartRepository {
     public Optional<Caddy> findByClientId(int clientId) {
         String sql = """
                 SELECT c.id AS cart_id, c.date, c.amount, u.last_name AS client_last_name,
-                       u.first_name AS client_first_name, i.id AS item_id, i.quantity, b.*
+                       u.first_name AS client_first_name, u.email AS client_email,
+                       i.id AS item_id, i.quantity, b.*
                 FROM caddies c
                 JOIN clients u ON u.id = c.client_id
                 LEFT JOIN caddy_items i ON i.caddy_id = c.id
@@ -46,7 +47,7 @@ public class JdbcCartRepository implements CartRepository {
                         return Optional.empty();
                     }
                     Client client = new Client(clientId, rs.getString("client_last_name"),
-                            rs.getString("client_first_name"));
+                            rs.getString("client_first_name"), rs.getString("client_email"));
                     Caddy cart = new Caddy(rs.getInt("cart_id"), client,
                             rs.getTimestamp("date").toLocalDateTime(), rs.getBigDecimal("amount"),
                             false, new ArrayList<>());

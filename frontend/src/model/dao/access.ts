@@ -1,4 +1,4 @@
-import type { Author, Book, Cart, ClientName, SearchCriteria, Subject } from '../entities'
+import type { Author, Book, Cart, ClientName, ClientRegistration, SearchCriteria, Subject } from '../entities'
 
 export interface CatalogueAccess {
   load(criteria?: SearchCriteria): Promise<Book[]>
@@ -9,7 +9,7 @@ export interface CatalogueAccess {
 }
 
 export interface AuthAccess {
-  register(name: ClientName): Promise<{ clientId: number }>
+  register(registration: ClientRegistration): Promise<{ clientId: number }>
   login(name: ClientName, clientId: number): Promise<{ token: string }>
   logout(): Promise<void>
 }
